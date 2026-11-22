@@ -1,0 +1,60 @@
+name: Recover public SPX Up-Down full historical data
+on:
+  push:
+    branches:
+      - research/spx-updown-full-history-20261122
+    paths:
+      - scripts/recover_spx_full_public_history.py
+      - .github/workflows/recover-spx-full-public-history.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recover:
+    name: SPX history ${{ matrix.id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - id: "2025_q1"
+            start: "2025-01-01"
+            end: "2025-03-31"
+          - id: "2025_q2"
+            start: "2025-04-01"
+            end: "2025-06-30"
+          - id: "2025_q3"
+            start: "2025-07-01"
+            end: "2025-09-30"
+          - id: "2025_q4"
+            start: "2025-10-01"
+            end: "2025-12-31"
+          - id: "2026_q1"
+            start: "2026-01-01"
+            end: "2026-03-31"
+          - id: "2026_q2"
+            start: "2026-04-01"
+            end: "2026-06-30"
+          - id: "2026_q3"
+            start: "2026-07-01"
+            end: "2026-09-30"
+          - id: "2026_q4"
+            start: "2026-10-01"
+            end: "2026-11-20"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch exact daily markets and raw YES/NO history (public API only)
+        run: python -u scripts/recover_spx_full_public_history.py --start "${{ matrix.start }}" --end "${{ matrix.end }}" --partition "${{ matrix.id }}" --workers 4
+      - name: Upload raw CSV, metadata, 4 Moscow time snapshots and coverage
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spx-public-history-${{ matrix.id }}
+          path: download_spx_full_history/${{ matrix.id }}/
+          retention-days: 30
+          if-no-files-found: warn
